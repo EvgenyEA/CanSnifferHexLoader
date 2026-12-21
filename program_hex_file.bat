@@ -1,0 +1,38 @@
+@ECHO OFF
+@setlocal
+
+SET "CUR_DIR=%CD%"
+SET "HEX_FILE=%CUR_DIR%\STM32H750XBH6.hex"
+IF NOT EXIST "%HEX_FILE%" (
+  ECHO %HEX_FILE% does not exist !!
+  GOTO goError
+)
+
+SET "BOARD_ID=0"
+SET "EXT_LOADER=MT25TL01G_STM32H750B-DISCO"
+
+SET "STM32_PROGRAMMER_PATH=%ProgramFiles%\STMicroelectronics\STM32Cube\STM32CubeProgrammer\bin"
+IF NOT EXIST "%STM32_PROGRAMMER_PATH%" SET "STM32_PROGRAMMER_PATH=%ProgramW6432%\STMicroelectronics\STM32Cube\STM32CubeProgrammer\bin"
+IF NOT EXIST "%STM32_PROGRAMMER_PATH%" SET "STM32_PROGRAMMER_PATH=%ProgramFiles(x86)%\STMicroelectronics\STM32Cube\STM32CubeProgrammer\bin"
+
+SET "STM32_EXT_FLASH_LOADER=%STM32_PROGRAMMER_PATH%\ExternalLoader\%EXT_LOADER%.stldr"
+IF NOT EXIST "%STM32_EXT_FLASH_LOADER%" (
+  ECHO %STM32_EXT_FLASH_LOADER% does not exist !!
+  GOTO goError
+)
+
+SET "PATH=%STM32_PROGRAMMER_PATH%;%PATH%"
+
+ECHO Flashing "%HEX_FILE%" with external loader "%EXT_LOADER%.stldr"...
+STM32_Programmer_CLI.exe -c port=SWD index=%BOARD_ID% reset=HWrst -el "%STM32_EXT_FLASH_LOADER%" -d "%HEX_FILE%" -v -HardRst
+IF ERRORLEVEL 1 GOTO goError
+
+EXIT /b 0
+
+:goError
+SET "RETERROR=%ERRORLEVEL%"
+COLOR 0C
+ECHO Failure Reason Given is %RETERROR%
+PAUSE
+COLOR 07
+EXIT /b %RETERROR%
